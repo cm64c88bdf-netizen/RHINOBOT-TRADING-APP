@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<meta name="description" content="RHINOBOT automated trading dashboard">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>RHINOBOT | Trading Console</title>
+<style>
+:root{--bg:#080909;--panel:#121414;--panel2:#191b1a;--gold:#d6ad55;--gold2:#f1d58b;--muted:#8d918d;--line:#2b2d29;--green:#58c58a;--red:#ef7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#292113 0%,#080909 48%);color:#f4f0e7;font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:84px}
+header{padding:22px 18px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292820;position:sticky;top:0;background:#090a0af2;backdrop-filter:blur(14px);z-index:5}
+.brand{font-weight:900;letter-spacing:3px;color:var(--gold2);font-size:21px}.sub{font-size:10px;letter-spacing:2px;color:var(--muted);margin-top:3px}
+.status{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:7px 10px}
+main{max-width:760px;margin:auto;padding:16px}
+h2{font-size:15px;margin:0 0 12px;color:#f2e8d2;letter-spacing:.4px}
+.card{background:linear-gradient(145deg,#171918,#101211);border:1px solid var(--line);border-radius:17px;padding:16px;margin-bottom:14px;box-shadow:0 12px 32px #0004}
+.modebar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode{padding:13px;border-radius:12px;background:#202321;border:1px solid #343832;color:#ddd;text-align:center;font-weight:700}
+.mode.active{border-color:var(--gold);background:#342b18;color:var(--gold2);box-shadow:inset 0 0 0 1px #b58d3a44}
+.mode small{display:block;font-size:10px;font-weight:500;color:var(--muted);margin-top:3px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:#0d100f;border:1px solid #252925;border-radius:13px;padding:13px}
+.metric label{display:block;color:var(--muted);font-size:11px;margin-bottom:7px}.metric strong{font-size:20px;letter-spacing:.2px}.positive{color:var(--green)}.negative{color:var(--red)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #242724}.row:last-child{border:0}
+.pill{font-size:10px;padding:5px 8px;border-radius:20px;background:#252821;color:var(--gold2);border:1px solid #48402a}
+button{font:inherit;cursor:pointer}.primary{width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(110deg,#9d762c,#e0bd68);color:#17130b;font-weight:850;letter-spacing:.4px}
+.secondary{padding:9px 12px;border-radius:10px;background:#202321;border:1px solid #3a3e38;color:#eee}
+.danger{background:#311c19;border-color:#713a32;color:#ffb5a8}
+.note{font-size:12px;line-height:1.5;color:var(--muted)}
+.warning{border:1px solid #70542a;background:#241d10;color:#e8cc8d;border-radius:12px;padding:12px;font-size:12px;line-height:1.5;margin-top:12px}
+.field{width:100%;background:#0b0e0d;color:#eee;border:1px solid #343a34;border-radius:10px;padding:11px;margin-top:6px}
+label{font-size:12px;color:#b5b7af}.settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#0d0f0ff5;border-top:1px solid #292d29;display:flex;justify-content:space-around;padding:10px 4px calc(10px + env(safe-area-inset-bottom));z-index:10}
+nav button{background:none;border:0;color:#888;font-size:10px;display:flex;flex-direction:column;gap:4px;align-items:center}nav button span{font-size:18px}nav button.active{color:var(--gold2)}
+section[hidden]{display:none}.tiny{font-size:11px;color:var(--muted)}
+@media(min-width:600px){.metrics{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">RHINOBOT</div><div class="sub">AUTOMATED TRADING CONSOLE</div></div><div class="status" id="connection">● ENGINE NOT CONNECTED</div></header>
+<main>
+<section id="dashboard">
+  <div class="card">
+    <h2>TRADING ENVIRONMENT</h2>
+    <div class="modebar">
+      <button class="mode active" id="demoMode">DEMO <small>Virtual funds</small></button>
+      <button class="mode" id="liveMode">LIVE <small>Real funds · locked</small></button>
+    </div>
+    <div class="warning" id="modeNotice">DEMO PREVIEW — displayed figures are illustrative. No broker account is connected and no orders are being sent.</div>
+  </div>
+  <div class="card">
+    <h2>ACCOUNT OVERVIEW</h2>
+    <div class="metrics">
+      <div class="metric"><label>Balance</label><strong id="balance">$10,000.00</strong></div>
+      <div class="metric"><label>Equity</label><strong id="equity">$10,000.00</strong></div>
+      <div class="metric"><label>Today's P/L</label><strong class="positive" id="pnl">$0.00</strong></div>
+      <div class="metric"><label>Open positions</label><strong id="positions">0</strong></div>
+    </div>
+    <p class="tiny" style="margin-bottom:0">Sample dashboard values only — not live market or account data.</p>
+  </div>
+  <div class="card">
+    <div class="row"><h2 style="margin:0">ROBOT STATUS</h2><span class="pill" id="robotState">STOPPED</span></div>
+    <div class="row"><span>Strategy</span><strong>EMA + RSI + Price Action</strong></div>
+    <div class="row"><span>Entry timeframe</span><strong>M15</strong></div>
+    <div class="row"><span>Confirmations</span><strong>H1 + H4</strong></div>
+    <div class="row"><span>Markets</span><strong>4 selected</strong></div>
+    <button class="primary" id="startBtn" style="margin-top:14px">CONNECT TRADING ENGINE</button>
+    <p class="note">This button currently checks the app's connection status only. A secure MT5 bridge must be installed and paired before the robot can trade.</p>
+  </div>
+</section>
+
+<section id="markets" hidden>
+  <div class="card"><h2>WATCHLIST</h2>
+    <div class="row"><strong>EUR/USD</strong><span class="pill">M15 · H1 · H4</span></div>
+    <div class="row"><strong>GBP/USD</strong><span class="pill">M15 · H1 · H4</span></div>
+    <div class="row"><strong>USD/ZAR</strong><span class="pill">M15 · H1 · H4</span></div>
+    <div class="row"><strong>XAU/USD · GOLD</strong><span class="pill">M15 · H1 · H4</span></div>
+    <p class="note">Prices and buy/sell signals will appear here after a market-data connection is implemented.</p>
+  </div>
+</section>
+
+<section id="risk" hidden>
+  <div class="card"><h2>RISK CONTROLS</h2>
+    <div class="settings">
+      <div><label>Risk per trade (%)</label><input class="field" value="0.5" readonly></div>
+      <div><label>Daily loss limit (%)</label><input class="field" value="2.0" readonly></div>
+      <div><label>Maximum drawdown (%)</label><input class="field" value="5.0" readonly></div>
+      <div><label>Max open trades</label><input class="field" value="5" readonly></div>
+    </div>
+    <div class="warning">These are the previously selected test settings, not a guarantee against losses. Gaps, slippage, spreads and execution failures can cause losses beyond planned amounts.</div>
+    <div class="row"><span>Manage RHINOBOT trades only</span><span class="pill">ON · Magic Number</span></div>
+    <div class="row"><span>Live trading permission</span><span class="pill">LOCKED</span></div>
+  </div>
+</section>
+
+<section id="history" hidden>
+  <div class="card"><h2>TRADE HISTORY</h2><p class="note">No broker history is connected yet. Once the MT5 bridge is paired, this area will show actual trades, timestamps, volume, entry, exit, fees and result.</p></div>
+</section>
+
+<section id="settings" hidden>
+  <div class="card"><h2>ACCOUNT CONNECTION</h2>
+    <label>Broker</label><input class="field" value="XM / Other MT5 broker" readonly>
+    <label style="display:block;margin-top:12px">Connection method</label><input class="field" value="Secure MT5 bridge (to be installed)" readonly>
+    <div class="warning">Never enter your broker password into this prototype or send it in chat. The final connection will use a secure local/VPS bridge and must not expose credentials to the public website.</div>
+  </div>
+  <div class="card"><h2>LIVE MODE SAFETY</h2>
+    <p class="note">Live trading is not enabled in this build. It will require a separate explicit authorization, broker connection, verified risk controls and successful demo testing.</p>
+    <button class="secondary danger" disabled>LIVE EXECUTION LOCKED</button>
+  </div>
+</section>
+</main>
+<nav>
+<button class="active" data-tab="dashboard"><span>⌂</span>Home</button>
+<button data-tab="markets"><span>▥</span>Markets</button>
+<button data-tab="risk"><span>◈</span>Risk</button>
+<button data-tab="history"><span>◷</span>History</button>
+<button data-tab="settings"><span>⚙</span>Settings</button>
+</nav>
+<script>
+const tabs=[...document.querySelectorAll('nav button')];
+tabs.forEach(b=>b.addEventListener('click',()=>{tabs.forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab)}));
+const demo=document.getElementById('demoMode'),live=document.getElementById('liveMode'),notice=document.getElementById('modeNotice');
+demo.onclick=()=>{demo.classList.add('active');live.classList.remove('active');notice.textContent='DEMO PREVIEW — displayed figures are illustrative. No broker account is connected and no orders are being sent.'};
+live.onclick=()=>{live.classList.add('active');demo.classList.remove('active');notice.textContent='LIVE MODE LOCKED — real-money execution is not available until the secure MT5 bridge, risk checks and explicit live authorization are completed.'};
+document.getElementById('startBtn').onclick=()=>alert('Trading engine not connected yet. Next step: install and compile the RHINOBOT MT5 Expert Advisor, then pair it with a secure bridge. This app has not sent any trades.');
+if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
